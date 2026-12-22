@@ -6,9 +6,22 @@
 @media(max-width:780px){main{grid-template-columns:1fr}article{padding:16px}}
 @page{margin:11mm}
 @media print{nav,header,footer,.links{display:none}.paper{display:block;font:bold 10pt Georgia;margin:0 0 3mm}body{width:100%;color:black;background:white;font:10pt/1.22 Arial}main{display:grid;grid-template-columns:repeat(2,1fr);gap:2mm;margin:0}article,.own{background:white;padding:3mm;height:54mm;border:1px dashed #777;border-radius:0;break-inside:avoid}.top{gap:2mm}.top img{width:14mm}small{font-size:8pt}h2{font-size:13pt;margin:1mm 0 0}p{margin:2mm 0}.colours{gap:1mm;margin:2mm 0;font-size:8pt;flex-wrap:nowrap}.colours span{flex-direction:column;gap:1mm;flex:1}.colours span:after{content:"";width:100%;height:6mm;border:1px solid #999}i{border-width:2mm;width:4mm;height:4mm;print-color-adjust:exact}.space{min-height:6mm}}
+</style><style>
+@media screen{
+.actions,.sharebar{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
+.actions .draw{background:white;color:var(--ink)}
+.actions .draw:hover{background:var(--tint)}
+.sharebar{margin-top:16px;padding-top:12px;border-top:1px solid #dde4de}
+.sharebar button{font-size:15px;color:var(--ink);background:none;padding:4px 0;border-radius:0;text-decoration:underline;text-underline-offset:4px}
+.sharebar button:hover{color:#973818}
+.sharebar output{font-size:14px;overflow-wrap:anywhere}
+article:target{outline:3px solid var(--ink);outline-offset:2px}
+article:target .top{background:var(--tint);border-radius:12px}
+}
+@media print{.sharebar,.draw{display:none!important}}
 </style></head><body>
 <nav><a href="./">Bramley Bear Adventures</a><a href="./#passport">Adventure passport</a></nav>
-<header><h1>What happens next?</h1><p>Pick a picture, tell a story and colour the scene. Print seven free story starters and a blank card for your own adventure.</p><p>Cut out the cards, shuffle them face down and let a child choose one. Read it aloud, then take turns adding a sentence.</p><button onclick="window.print()">Print the story cards</button></header>
+<header><h1>What happens next?</h1><p>Pick a picture, tell a story and colour the scene. Print seven free story starters and a blank card for your own adventure.</p><p>Cut out the cards, shuffle them face down and let a child choose one. Read it aloud, then take turns adding a sentence.</p><div class="actions"><button onclick="window.print()">Print the story cards</button><button class="draw" hidden>Draw a story card</button></div></header>
 <div class="paper">Bramley Bear Adventures · Story cards · Free pictures at uthrofazeroth.github.io/bramley-bear/</div><main><article id="tractor"><div class="top"><img src="01-Tractor.png" alt="Bramley drives a tractor past a barn."><div><small>01 / Bramley Bear Goes to the Farm</small><h2>A muddy mystery</h2></div></div>
 <p>Bramley finds tiny footprints beside his tractor. Where do they lead?</p><b>Make the sound of the animal he finds.</b>
 <div class="links"><a class="go" href="./#tractor">Free colouring page</a><span>Book · <a href="https://www.amazon.co.uk/dp/B0H8MGDGPB">Amazon UK</a> · <a href="https://www.amazon.com/dp/B0H8MGDGPB">Amazon US</a></span></div></article>
@@ -31,4 +44,54 @@
 <p>At the last stop, Bramley finds a little suitcase on the train. Who left it behind?</p><b>Name three things inside.</b>
 <div class="links"><a class="go" href="./#bournemouth">Free colouring page</a><span>Book · <a href="https://www.amazon.co.uk/dp/B0H9764WZQ">Amazon UK</a> · <a href="https://www.amazon.com/dp/B0H9764WZQ">Amazon US</a></span></div></article>
 <article class="own"><h2>Your turn</h2><p>Draw a place for Bramley to visit. Who is waiting there?</p><div class="space"></div></article></main>
-<footer>Free for personal use · Share this page by sending <a href="story-cards.html">its link</a>. Book links open Amazon. Illustrations created with AI.</footer></body></html>
+<footer>Free for personal use · Share this page by sending <a href="story-cards.html">its link</a>. Book links open Amazon. Illustrations created with AI.</footer><script>
+(function(){
+ const items=Array.from(document.querySelectorAll("article[id]"));
+ const base=document.querySelector('link[rel="canonical"]').href;
+ const draw=document.querySelector(".draw");
+ const action=(label,handler)=>{
+  const button=document.createElement("button");
+  button.type="button";
+  button.textContent=label;
+  button.addEventListener("click",handler);
+  return button;
+ };
+ let deck=[];
+ draw.hidden=false;
+ draw.addEventListener("click",()=>{
+  if(!deck.length) deck=items.slice();
+  const choices=deck.filter(card=>"#"+card.id!==location.hash);
+  const pool=choices.length?choices:deck;
+  const chosen=pool[Math.floor(Math.random()*pool.length)];
+  deck.splice(deck.indexOf(chosen),1);
+  location.hash=chosen.id;
+  chosen.focus({preventScroll:true});
+  chosen.scrollIntoView({block:"center"});
+ });
+ items.forEach(card=>{
+  card.tabIndex=-1;
+  const name=card.querySelector("h2").textContent;
+  const url=base+"#"+card.id;
+  const bar=document.createElement("div");
+  bar.className="sharebar";
+  const status=document.createElement("output");
+  status.setAttribute("aria-live","polite");
+  const copy=action("Copy story link",async()=>{
+   try{await navigator.clipboard.writeText(url);status.textContent="Link copied for "+name+"."}
+   catch{status.textContent="Copy this link — "+url}
+  });
+  copy.setAttribute("aria-label","Copy story link for "+name);
+  bar.append(copy);
+  if(typeof navigator.share==="function"){
+   const send=action("Share",async()=>{
+    try{await navigator.share({title:document.title,text:name+" · "+document.title,url})}
+    catch(e){if(e.name!=="AbortError")status.textContent="Copy this link — "+url}
+   });
+   send.setAttribute("aria-label","Share "+name);
+   bar.append(send);
+  }
+  bar.append(status);
+  card.append(bar);
+ });
+})();
+</script></body></html>
